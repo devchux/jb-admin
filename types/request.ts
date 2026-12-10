@@ -106,14 +106,13 @@ export type ReportRequest = {
 export type CreateBroadcastNotificationRequest = {
   title: string;
   message: string;
-  scheduledAt: string;
-  createdBy: string;
-  type: "BROADCAST" | "INDIVIDUAL";
+  scheduledAt: string | null;
+  type: "BROADCAST" | "GROUP";
   targetGroups: string[];
   targetUsers: string[];
   targetUserId: string;
   draft: boolean;
-  channel?: "IN_APP" | "PUSH_NOTIFICATION" | "SMS";
+  channel?: string;
 };
 
 export type CreateUserRequest = {

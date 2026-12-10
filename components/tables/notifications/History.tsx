@@ -8,8 +8,9 @@ import { AxiosError } from "axios";
 import { toast } from "sonner";
 import { useDebounce } from "react-use";
 import { notificationService } from "@/services/notification";
-import { Notification } from "@/types/common";
+import { BroadcastHistoryRecord } from "@/types/common";
 import { formatTimestamp } from "@/lib/utils";
+import BroadcastDetails from "@/components/modals/BroadcastDetails";
 import CreateNewBroadcast from "@/components/modals/CreateNewBroadcast";
 import { PaginatedRequest } from "@/types/request";
 import Pagination from "@/components/Pagination";
@@ -23,8 +24,9 @@ const BroadcastHistory = () => {
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("Select filter");
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedBroadcast, setSelectedBroadcast] = useState<BroadcastHistoryRecord | null>(null);
   const [showDropdown, setShowDropdown] = useState<string | null>(null);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notifications, setNotifications] = useState<BroadcastHistoryRecord[]>([]);
   const [totalPages, setTotalPages] = useState(0);
   const [openNew, setOpenNew] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -60,7 +62,8 @@ const BroadcastHistory = () => {
 
 
 
-  const handleAction = (action: string, id: string) => {
+  const handleAction = (e: React.MouseEvent<HTMLButtonElement>, action: string, id: string) => {
+    e.stopPropagation();
     console.log(`${action} for broadcast ${id}`);
     setShowDropdown(null);
   };
@@ -170,15 +173,12 @@ const BroadcastHistory = () => {
                       {idx + 1}
                     </TableCell>
 
-                    <TableCell className="px-6 py-4 text-sm text-gray-900 max-w-105">
+                    <TableCell className="px-6 py-4 text-sm text-gray-900 max-w-105 whitespace-normal">
                       <div className="font-medium leading-5">{item.title}</div>
-                      <div className="text-xs text-gray-500 leading-5">
-                        {item.messagePreview || item.message}
-                      </div>
                     </TableCell>
 
                     <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {item.audience || item.type}
+                      {item.audience === "ALL_USERS" ? "All mobile app users" : item.audience || item.type}
                     </TableCell>
 
                     <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
@@ -220,25 +220,15 @@ const BroadcastHistory = () => {
                           }
                         >
                           <button
-                                onClick={() => handleAction("view", item.id)}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setShowDropdown(null);
+                                  setSelectedBroadcast(item);
+                                }}
                                 className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors duration-150"
                               >
                                 View Details
                               </button>
-                              {hasPermission("notification:create") && <button
-                                onClick={() =>
-                                  handleAction("duplicate", item.id)
-                                }
-                                className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors duration-150"
-                              >
-                                Duplicate
-                              </button>}
-                              {hasPermission("notification:update") && <button
-                                onClick={() => handleAction("delete", item.id)}
-                                className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors duration-150"
-                              >
-                                Delete
-                              </button>}
                         </TableActionPopover>
                     </TableCell>
                   </TableRow>
@@ -255,6 +245,13 @@ const BroadcastHistory = () => {
         </div>
       </div>
 
+      <BroadcastDetails
+        open={selectedBroadcast !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedBroadcast(null);
+        }}
+        broadcast={selectedBroadcast}
+      />
       {hasPermission("notification:create") && <CreateNewBroadcast
         open={openNew}
         onOpenChange={setOpenNew}

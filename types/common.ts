@@ -141,6 +141,13 @@ export type Notification = {
   readByUsers: string[];
 };
 
+export type BroadcastHistoryRecord = Pick<Notification, "id" | "title"> &
+  Partial<Pick<Notification, "message" | "messagePreview" | "type" | "audience" |
+    "channel" | "status" | "createdBy" | "createdAt" | "sent" | "draft" | "failed">> & {
+    scheduledAt: string | null;
+    sentAt: string | null;
+  };
+
 export type Permission = {
   id: string;
   name: string;

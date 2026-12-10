@@ -5,6 +5,7 @@ import {
 import { apiService } from "./api";
 import {
   BroadcastMetricsResponse,
+  BroadcastHistoryResponse,
   NotificationListResponse,
 } from "@/types/response";
 import { AxiosResponse } from "axios";
@@ -39,7 +40,7 @@ class NotificationService {
 
   getBroadcastList(
     request: PaginatedRequest,
-  ): Promise<AxiosResponse<NotificationListResponse>> {
+  ): Promise<AxiosResponse<BroadcastHistoryResponse>> {
     return apiService.get(
       "base",
       "/api/admin/notifications/broadcast/list",

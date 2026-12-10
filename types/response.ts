@@ -3,6 +3,7 @@ import {
   AuditLog,
   GeneratedReport,
   Notification,
+  BroadcastHistoryRecord,
   ReportPreviewRow,
   SupportTicket,
   Transaction,
@@ -60,6 +61,8 @@ export type LoginResponse = {
     scope: string;
   };
 };
+
+export type BroadcastHistoryResponse = PaginatedResponse<BroadcastHistoryRecord>;
 
 export type NotificationListResponse = PaginatedResponse<Notification>;
 

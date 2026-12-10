@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { X, Calendar, Clock, ChevronDown, Check } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { X, Calendar, Clock } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { useDebounce } from "react-use";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -27,33 +26,21 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { notificationService } from "@/services/notification";
-import { useStore } from "@/store";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { userService } from "@/services/user";
-import { User } from "@/types/common";
-import { cn } from "@/lib/utils";
+const broadcastChannels = [
+  { value: "IN_APP", label: "In-app" },
+  { value: "EMAIL", label: "Email" },
+  { value: "PUSH_NOTIFICATION", label: "Push notification" },
+] as const;
 
 const broadcastSchema = z
   .object({
     title: z.string().min(1, "Title is required"),
     message: z.string().min(1, "Message is required"),
-    targetUsers: z.array(z.string()).min(1, "Select at least one audience"),
-    isEmail: z.boolean(),
-    isInApp: z.boolean(),
+    channels: z
+      .array(z.enum(["IN_APP", "EMAIL", "PUSH_NOTIFICATION"]))
+      .min(1, "Select at least one channel"),
     isScheduled: z.boolean(),
     scheduledDate: z.string().optional(),
     scheduledTime: z.string().optional(),
@@ -116,15 +103,9 @@ const CreateNewBroadcast = ({
   onOpenChange,
   onSuccess,
 }: CreateNewBroadcastProps) => {
-  const user = useStore((s) => s.user);
   const [loading, setLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
-  const [searchResults, setSearchResults] = useState<User[]>([]);
-  const [usersById, setUsersById] = useState<Record<string, User>>({});
-  const [loadingUsers, setLoadingUsers] = useState(false);
-  const [audienceOpen, setAudienceOpen] = useState(false);
-  const [audienceSearch, setAudienceSearch] = useState("");
-  const [debouncedAudienceSearch, setDebouncedAudienceSearch] = useState("");
+  const [successTitle, setSuccessTitle] = useState("");
   const [dateInputType, setDateInputType] = useState<"text" | "date">("text");
   const [timeInputType, setTimeInputType] = useState<"text" | "time">("text");
 
@@ -133,69 +114,16 @@ const CreateNewBroadcast = ({
     defaultValues: {
       title: "",
       message: "",
-      targetUsers: [],
-      isEmail: true,
-      isInApp: false,
-      isScheduled: true,
+      channels: ["IN_APP"],
+      isScheduled: false,
       scheduledDate: "",
       scheduledTime: "",
     },
   });
 
   const isScheduled = form.watch("isScheduled");
-  const selectedAudienceIds = form.watch("targetUsers");
   const scheduledDate = form.watch("scheduledDate");
   const scheduledTime = form.watch("scheduledTime");
-
-  useDebounce(
-    () => {
-      setDebouncedAudienceSearch(audienceSearch.trim());
-    },
-    400,
-    [audienceSearch],
-  );
-
-  const selectedAudience = useMemo(
-    () =>
-      selectedAudienceIds
-        .map((id) => usersById[id])
-        .filter((item): item is User => Boolean(item)),
-    [selectedAudienceIds, usersById],
-  );
-
-  useEffect(() => {
-    if (!open || !audienceOpen) {
-      return;
-    }
-
-    const getUsers = async () => {
-      try {
-        setLoadingUsers(true);
-        const response = await userService.getAllUsers({
-          page: 0,
-          size: 5,
-          ...debouncedAudienceSearch && { search: debouncedAudienceSearch },
-        });
-
-        setSearchResults(response.data.content);
-        setUsersById((current) => {
-          const next = { ...current };
-
-          response.data.content.forEach((item) => {
-            next[item.userId] = item;
-          });
-
-          return next;
-        });
-      } catch {
-        toast.error("Failed to load users");
-      } finally {
-        setLoadingUsers(false);
-      }
-    };
-
-    getUsers();
-  }, [open, audienceOpen, debouncedAudienceSearch]);
 
   useEffect(() => {
     setDateInputType(scheduledDate ? "date" : "text");
@@ -205,24 +133,12 @@ const CreateNewBroadcast = ({
     setTimeInputType(scheduledTime ? "time" : "text");
   }, [scheduledTime]);
 
-  const toggleAudience = (userId: string) => {
-    const current = form.getValues("targetUsers");
-    const next = current.includes(userId)
-      ? current.filter((id) => id !== userId)
-      : [...current, userId];
-
-    form.setValue("targetUsers", next, {
-      shouldDirty: true,
-      shouldValidate: true,
-    });
-  };
-
   const onBroadcast = async (data: BroadcastFormValues, isDraft: boolean) => {
     try {
       setLoading(true);
 
       // Combine date and time to ISO if needed
-      let scheduledAt = new Date().toISOString();
+      let scheduledAt = null;
       if (data.isScheduled && data.scheduledDate && data.scheduledTime) {
         scheduledAt = new Date(
           `${data.scheduledDate}T${data.scheduledTime}`,
@@ -233,19 +149,20 @@ const CreateNewBroadcast = ({
         title: data.title,
         message: data.message,
         scheduledAt,
-        createdBy: user.id,
+        channel: data.channels.join(","),
         type: "BROADCAST",
         targetGroups: [],
-        targetUsers: data.targetUsers,
+        targetUsers: [],
         targetUserId: "",
         draft: isDraft,
       });
+      if (isDraft) {
+        setSuccessTitle("Broadcast draft saved");
+      } else {
+        setSuccessTitle(scheduledAt ? "Broadcast scheduled" : "Broadcast submitted");
+      }
       setShowSuccess(true);
       form.reset();
-      setAudienceOpen(false);
-      setAudienceSearch("");
-      setDebouncedAudienceSearch("");
-      setSearchResults([]);
       setDateInputType("text");
       setTimeInputType("text");
     } catch (err) {
@@ -293,7 +210,7 @@ const CreateNewBroadcast = ({
                     </FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Product Launch Announcement"
+                        placeholder="Title"
                         className="h-[52px] rounded-[10px] border-[#DCE5F0] text-[#2A3140] px-4 text-[15px] font-normal placeholder:text-[#2A3140] focus-visible:ring-1 focus-visible:ring-[#193F7F] focus-visible:border-[#193F7F]"
                         {...field}
                       />
@@ -313,7 +230,7 @@ const CreateNewBroadcast = ({
                     </FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Hello team, we're excited to announce our new product launch!&#10;&#10;This marks an important step forward for us as we continue to improve what we offer..."
+                        placeholder="Message here..."
                         className="min-h-[146px] rounded-[10px] resize-none border-[#DCE5F0] text-[#2A3140] px-4 py-4 text-[15px] leading-[1.55] font-normal placeholder:text-[#2A3140] focus-visible:ring-1 focus-visible:ring-[#193F7F] focus-visible:border-[#193F7F]"
                         {...field}
                       />
@@ -325,153 +242,40 @@ const CreateNewBroadcast = ({
 
               <FormField
                 control={form.control}
-                name="targetUsers"
-                render={() => (
-                  <FormItem>
-                    <FormLabel className="text-[#94A3B8] font-medium text-[13px] block mb-2">
-                      Broadcast Audience
-                    </FormLabel>
-                    <Popover open={audienceOpen} onOpenChange={setAudienceOpen}>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <button
-                            type="button"
-                            className={cn(
-                              "flex min-h-[52px] w-full items-center justify-between gap-3 rounded-[10px] border border-[#DCE5F0] bg-white px-4 py-3 text-left transition-colors",
-                              "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#193F7F] focus-visible:border-[#193F7F]",
-                            )}
-                          >
-                            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                              {selectedAudience.length > 0 ? (
-                                selectedAudience.map((item) => (
-                                  <span
-                                    key={item.userId}
-                                    className="inline-flex max-w-full items-center rounded-full bg-[#EEF3FB] px-3 py-1 text-[13px] font-medium text-[#193F7F]"
-                                  >
-                                    <span className="truncate">
-                                      {item.firstName} {item.lastName}
-                                    </span>
-                                  </span>
-                                ))
-                              ) : (
-                                <span className="text-[15px] text-[#94A3B8]">
-                                  Select Audience
-                                </span>
-                              )}
-                            </div>
-                            <ChevronDown className="h-5 w-5 shrink-0 text-[#111827]" />
-                          </button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        align="start"
-                        sideOffset={8}
-                        className="w-[var(--radix-popover-trigger-width)] rounded-[14px] border-[#DCE5F0] p-0 shadow-[0_20px_45px_rgba(15,40,81,0.12)]"
-                      >
-                        <Command className="rounded-[14px]">
-                          <CommandInput
-                            placeholder="Search users"
-                            value={audienceSearch}
-                            onValueChange={setAudienceSearch}
-                            className="text-[14px] text-[#2A3140] placeholder:text-[#94A3B8]"
+                name="channels"
+                render={({ field }) => (
+                  <fieldset>
+                    <legend className="text-[#94A3B8] font-medium text-[13px] mb-3">
+                      Delivery channels
+                    </legend>
+                    <div className="flex flex-wrap gap-x-6 gap-y-3">
+                      {broadcastChannels.map(({ value, label }) => (
+                        <label key={value} className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={field.value.includes(value)}
+                            onChange={(event) => {
+                              field.onChange(
+                                event.target.checked
+                                  ? [...field.value, value]
+                                  : field.value.filter((channel) => channel !== value),
+                              );
+                            }}
+                            className="h-5 w-5 accent-[#193F7F]"
                           />
-                          <CommandList className="max-h-[240px]">
-                            <CommandEmpty className="py-5 text-[14px] text-[#94A3B8] px-3">
-                              {loadingUsers
-                                ? "Loading users..."
-                                : "No users found."}
-                            </CommandEmpty>
-                            <CommandGroup>
-                              {searchResults.map((item) => {
-                                const fullName = `${item.firstName} ${item.lastName}`;
-                                const selected = selectedAudienceIds.includes(
-                                  item.userId,
-                                );
-
-                                return (
-                                  <CommandItem
-                                    key={item.userId}
-                                    value={`${fullName} ${item.email}`}
-                                    onSelect={() => toggleAudience(item.userId)}
-                                    className="flex items-center justify-between rounded-[10px] px-3 py-3 text-[14px] text-[#2A3140] aria-selected:bg-[#F6F9FC]"
-                                  >
-                                    <div className="min-w-0">
-                                      <p className="truncate font-medium">
-                                        {fullName}
-                                      </p>
-                                      <p className="truncate text-[12px] text-[#94A3B8]">
-                                        {item.email}
-                                      </p>
-                                    </div>
-                                    <span
-                                      className={cn(
-                                        "flex h-5 w-5 items-center justify-center rounded-[6px] border",
-                                        selected
-                                          ? "border-[#193F7F] bg-[#193F7F] text-white"
-                                          : "border-[#C9D5E2] bg-white text-transparent",
-                                      )}
-                                    >
-                                      <Check className="h-3.5 w-3.5" />
-                                    </span>
-                                  </CommandItem>
-                                );
-                              })}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
-                    <FormMessage />
-                  </FormItem>
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                    <FormMessage className="mt-2" />
+                  </fieldset>
                 )}
               />
 
               <div className="h-px bg-[#E9EEF5]" />
 
               <div className="space-y-6">
-                {/* <div>
-                  <label className="text-[#94A3B8] font-medium text-[13px] block mb-4">
-                    Broadcast Channel
-                  </label>
-                  <div className="flex items-center gap-8">
-                    <FormField
-                      control={form.control}
-                      name="isEmail"
-                      render={({ field }) => (
-                        <FormItem className="flex items-center space-x-3 space-y-0">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                              className="rounded-[6px] data-[state=checked]:bg-[#193F7F] data-[state=checked]:border-[#193F7F] border-[#C3D0DF] h-5 w-5"
-                            />
-                          </FormControl>
-                          <FormLabel className="text-[15px] font-medium text-[#2A3140] cursor-pointer">
-                            Email
-                          </FormLabel>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="isInApp"
-                      render={({ field }) => (
-                        <FormItem className="flex items-center space-x-3 space-y-0">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                              className="rounded-[6px] data-[state=checked]:bg-[#193F7F] data-[state=checked]:border-[#193F7F] border-[#C3D0DF] h-5 w-5"
-                            />
-                          </FormControl>
-                          <FormLabel className="text-[15px] font-medium text-[#2A3140] cursor-pointer">
-                            In-app
-                          </FormLabel>
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </div> */}
+
 
                 <div>
                   <label className="text-[#94A3B8] font-medium text-[13px] block mb-4">
@@ -561,7 +365,8 @@ const CreateNewBroadcast = ({
                   type="button"
                   variant="ghost"
                   className="rounded-full px-8 h-10 min-w-[136px] bg-[#E7EDF6] text-[#1F2937] hover:bg-[#DDE5F0] shadow-none font-medium text-[15px]"
-                  onClick={() => onBroadcast(form.getValues(), true)}
+                  disabled={loading}
+                  onClick={form.handleSubmit((data) => onBroadcast(data, true))}
                 >
                   Save Draft
                 </Button>
@@ -570,7 +375,7 @@ const CreateNewBroadcast = ({
                   type="submit"
                   className="rounded-full px-8 h-10 min-w-[170px] bg-[#193F7F] text-white hover:bg-[#132A55] shadow-none font-medium text-[15px]"
                 >
-                  Send Broadcast
+                  {isScheduled ? "Schedule Broadcast" : "Send Broadcast"}
                 </Button>
               </div>
             </form>
@@ -581,8 +386,8 @@ const CreateNewBroadcast = ({
       <SuccessModal
         open={showSuccess}
         onOpenChange={setShowSuccess}
-        title="Broadcast Message sent successfully"
-        description="All recipients have been notified. Please report any issues if something was missed."
+        title={successTitle}
+        description="You can find this announcement in Broadcast History."
         onDone={() => {
           setShowSuccess(false);
           onOpenChange?.(false);
