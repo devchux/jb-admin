@@ -16,7 +16,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <SidebarInset className="h-svh min-w-0 overflow-hidden bg-[#F4F5F7]">
         <DashboardTopBar />
         <main className="flex-1 overflow-y-auto bg-[#F4F5F7] p-4 sm:p-6">
-          <section className="max-w-[90rem] mx-auto">{children}</section>
+          <section className="mx-auto">{children}</section>
         </main>
       </SidebarInset>
     </SidebarProvider>

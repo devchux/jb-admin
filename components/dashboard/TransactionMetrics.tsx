@@ -1,29 +1,19 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import {
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-} from "recharts";
-import {
-  Download,
-  FileText,
-  LucideIcon,
-  RotateCcw,
-  Timer,
-  TrendingUp,
-  XCircle,
-} from "lucide-react";
+import React, { useEffect, useId, useMemo, useState } from "react";
+import { Banknote, Download, ListTree, TrendingUp } from "lucide-react";
+import MetricCard from "@/components/dashboard/MetricCard";
+import StatusBar from "@/components/dashboard/StatusBar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import LoadingIndicator from "@/components/LoadingIndicator";
 import { dashboardService } from "@/services/dashboard";
 import { exportService } from "@/services/export";
 import { TransactionMetricsResponse } from "@/types/response";
 import { TransactionMetricsRequest } from "@/types/request";
-import { downloadBlob, formatNumber } from "@/lib/utils";
+import { downloadBlob, formatCurrencyCompact, formatNumber } from "@/lib/utils";
 
 const dateFilters = [
   "TODAY",
@@ -47,48 +37,22 @@ type TransactionMetricsProps = {
   title?: string;
 };
 
-type TransactionMetricCardProps = {
-  title: string;
-  value: string;
-  icon: LucideIcon;
-  bgColor: string;
-  iconColor: string;
-};
-
-const TransactionMetricCard = ({
-  title,
-  value,
-  icon: Icon,
-  bgColor,
-  iconColor,
-}: TransactionMetricCardProps) => (
-  <div className="bg-white border border-[#E5E7EB] rounded-xl min-h-[132px] px-7 py-6 flex items-center">
-    <div
-      className={`w-[58px] h-[58px] ${bgColor} rounded-full flex items-center justify-center shrink-0`}
-    >
-      <Icon className={`w-5 h-5 ${iconColor}`} />
-    </div>
-    <div className="ml-5 min-w-0">
-      <h3 className="text-2xl font-bold text-gray-900 leading-tight">
-        {value}
-      </h3>
-      <p className="text-base text-gray-600 leading-5">{title}</p>
-    </div>
-  </div>
-);
+const filterClass = "min-h-11 min-w-0 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-ring";
+const rateFormat = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 2 });
 
 const TransactionMetrics = ({
   service,
   title = "Transaction Metrics",
 }: TransactionMetricsProps) => {
-  const [metrics, setMetrics] = useState<TransactionMetricsResponse | null>(
-    null,
-  );
+  const titleId = useId();
   const [dateFilter, setDateFilter] = useState("TODAY");
   const [status, setStatus] = useState("ALL_STATUS");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<{
+    params: TransactionMetricsRequest;
+    data: TransactionMetricsResponse | null;
+  } | null>(null);
 
   const params: TransactionMetricsRequest = useMemo(
     () => ({
@@ -101,93 +65,35 @@ const TransactionMetrics = ({
     [dateFilter, endDate, service, startDate, status],
   );
 
+  const needsDates = dateFilter === "CUSTOM_RANGE" && (!startDate || !endDate);
+  const currentResult = result?.params === params ? result : null;
+  const metrics = currentResult?.data;
   const cards = [
-    {
-      title: "Total Transactions",
-      value: formatNumber(metrics?.totalTransactions || 0),
-      icon: FileText,
-      bgColor: "bg-blue-100",
-      iconColor: "text-blue-600",
-    },
-    {
-      title: "Transaction Value",
-      value: formatNumber(metrics?.totalTransactionValue || 0),
-      icon: TrendingUp,
-      bgColor: "bg-green-100",
-      iconColor: "text-green-600",
-    },
+    { title: "Transactions", value: metrics && formatNumber(metrics.totalTransactions), icon: ListTree, bgColor: "bg-blue-100", iconColor: "text-blue-600" },
+    { title: "Total Value", value: metrics && formatCurrencyCompact(metrics.totalTransactionValue), icon: Banknote, bgColor: "bg-emerald-100", iconColor: "text-emerald-600" },
     {
       title: "Success Rate",
-      value: `${metrics?.successRate || 0}%`,
       icon: TrendingUp,
       bgColor: "bg-teal-100",
       iconColor: "text-teal-600",
-    },
-    {
-      title: "Failed Transactions",
-      value: formatNumber(metrics?.failedTransactions || 0),
-      icon: XCircle,
-      bgColor: "bg-red-100",
-      iconColor: "text-red-600",
-    },
-    {
-      title: "Pending Transactions",
-      value: formatNumber(metrics?.pendingTransactions || 0),
-      icon: Timer,
-      bgColor: "bg-orange-100",
-      iconColor: "text-orange-600",
-    },
-    {
-      title: "Reversed Transactions",
-      value: formatNumber(metrics?.reversedTransactions || 0),
-      icon: RotateCcw,
-      bgColor: "bg-purple-100",
-      iconColor: "text-purple-600",
+      value: metrics?.totalTransactions ? `${rateFormat.format(metrics.successRate)}%` : null,
     },
   ];
-
-  const chartData = [
+  const failed = metrics?.failedTransactions ?? 0;
+  const pending = metrics?.pendingTransactions ?? 0;
+  const reversed = metrics?.reversedTransactions;
+  const statusesForDisplay = [
     {
-      name: "Successful",
-      value: Math.max(
-        (metrics?.totalTransactions || 0) -
-          (metrics?.failedTransactions || 0) -
-          (metrics?.pendingTransactions || 0) -
-          (metrics?.reversedTransactions || 0),
-        0,
-      ),
-      color: "#16A34A",
+      label: "Successful",
+      value: metrics && reversed !== undefined ? metrics.totalTransactions - failed - pending - reversed : undefined,
+      color: "bg-emerald-500",
     },
-    {
-      name: "Failed",
-      value: metrics?.failedTransactions || 0,
-      color: "#DC2626",
-    },
-    {
-      name: "Pending",
-      value: metrics?.pendingTransactions || 0,
-      color: "#F59E0B",
-    },
-    {
-      name: "Reversed",
-      value: metrics?.reversedTransactions || 0,
-      color: "#7C3AED",
-    },
+    { label: "Failed", value: metrics?.failedTransactions, color: "bg-red-500" },
+    { label: "Pending", value: metrics?.pendingTransactions, color: "bg-orange-500" },
+    { label: "Reversed", value: reversed, color: "bg-violet-500" },
   ];
-
-  const getMetrics = async () => {
-    if (dateFilter === "CUSTOM_RANGE" && (!startDate || !endDate)) return;
-
-    try {
-      setLoading(true);
-      const { data } = await dashboardService.getTransactionMetrics(params);
-      setMetrics(data);
-    } catch {
-      toast.error("Failed to fetch transaction metrics");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const showBar = Boolean(metrics?.totalTransactions) &&
+    statusesForDisplay.every(({ value }) => value !== undefined && value >= 0);
 
   const handleExport = async () => {
     try {
@@ -199,24 +105,39 @@ const TransactionMetrics = ({
   };
 
   useEffect(() => {
-    getMetrics();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params]);
+    if (needsDates) return;
+
+    let ignore = false;
+    dashboardService.getTransactionMetrics(params).then(
+      ({ data }) => {
+        if (!ignore) setResult({ params, data });
+      },
+      () => {
+        if (!ignore) setResult({ params, data: null });
+      },
+    );
+
+    return () => {
+      ignore = true;
+    };
+  }, [needsDates, params]);
 
   return (
-    <div className="mb-6 relative bg-[#F4F5F7] rounded-lg p-6">
-      {loading && <LoadingIndicator />}
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between mb-7">
-        <div className="flex items-center">
-          <div className="w-2.5 h-9 bg-[#193F7F] rounded-full mr-4"></div>
-          <h2 className="text-2xl font-semibold text-gray-900">{title}</h2>
+    <Card aria-labelledby={titleId} className="min-w-0">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
+        <div>
+          <h2 id={titleId} className="text-lg font-semibold text-foreground">{title}</h2>
+          <CardDescription>
+            {dateFilter === "CUSTOM_RANGE" && startDate && endDate ? `${startDate} to ${endDate}` : formatLabel(dateFilter)}
+          </CardDescription>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <select
+            aria-label="Metrics date range"
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
-            className="bg-white border border-[#E5E7EB] rounded-full px-6 py-3 text-sm outline-none min-w-[180px] shadow-sm"
+            className={filterClass}
           >
             {dateFilters.map((item) => (
               <option key={item} value={item}>
@@ -226,75 +147,77 @@ const TransactionMetrics = ({
           </select>
           {dateFilter === "CUSTOM_RANGE" && (
             <>
-              <input
+              <Input
                 type="date"
+                aria-label="Metrics start date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="bg-white border border-[#E5E7EB] rounded-full px-5 py-3 text-sm outline-none shadow-sm"
+                className="h-11 w-auto"
               />
-              <input
+              <Input
                 type="date"
+                aria-label="Metrics end date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="bg-white border border-[#E5E7EB] rounded-full px-5 py-3 text-sm outline-none shadow-sm"
+                className="h-11 w-auto"
               />
             </>
           )}
           <select
+            aria-label="Metrics status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="bg-white border border-[#E5E7EB] rounded-full px-6 py-3 text-sm outline-none min-w-[160px] shadow-sm"
+            className={filterClass}
           >
             {statuses.map((item) => (
               <option key={item} value={item}>
-                {formatLabel(item)}
+                {item === "ALL_STATUS" ? "All statuses" : formatLabel(item)}
               </option>
             ))}
           </select>
-          <button
-            onClick={handleExport}
-            className="bg-[#193F7F] text-white px-6 py-3 text-sm rounded-full transition-colors flex items-center space-x-2"
-          >
-            <Download className="h-4 w-4" />
-            <span>Export Metrics</span>
-          </button>
+          <Button type="button" variant="outline" onClick={handleExport} disabled={needsDates} className="h-11">
+            <Download data-icon="inline-start" />
+            Export Metrics
+          </Button>
         </div>
-      </div>
+      </CardHeader>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_400px] gap-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5">
-          {cards.map((card) => (
-            <TransactionMetricCard key={card.title} {...card} />
-          ))}
-        </div>
-        <div className="bg-white border border-[#E5E7EB] rounded-xl p-7 min-h-[286px]">
-          <h3 className="text-lg font-semibold text-gray-900 mb-5">
-            Status Breakdown
-          </h3>
-          <div className="h-[220px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius={62}
-                  outerRadius={95}
-                  paddingAngle={2}
-                >
-                  {chartData.map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(value) => Number(value || 0).toLocaleString()}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+      <CardContent className="grid gap-4 px-4 sm:grid-cols-3 sm:px-6">
+        {cards.map(({ value, ...card }) => (
+          <MetricCard key={card.title} {...card} value={value ?? "—"} />
+        ))}
+      </CardContent>
+
+      <Separator />
+
+      <CardContent className="px-4 sm:px-6">
+        <h3 className="text-sm font-semibold">Status breakdown</h3>
+        {showBar && metrics && (
+          <div className="mt-3">
+            <StatusBar segments={statusesForDisplay.map(({ label, value, color }) => ({
+              label,
+              color,
+              width: ((value ?? 0) / metrics.totalTransactions) * 100,
+            }))} />
           </div>
-        </div>
-      </div>
-    </div>
+        )}
+        {metrics ? (
+          <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {statusesForDisplay.map(({ label, value, color }) => (
+              <div key={label} className="flex flex-wrap items-center gap-x-2 text-sm">
+                <span aria-hidden="true" className={`size-2 rounded-full ${color}`} />
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="font-semibold tabular-nums text-foreground">{value == null || value < 0 ? "—" : formatNumber(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p role="status" className="mt-2 text-sm text-muted-foreground">
+            {needsDates ? "Choose a start and end date." : currentResult ? "Metrics are unavailable." : "Loading metrics…"}
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 };
 

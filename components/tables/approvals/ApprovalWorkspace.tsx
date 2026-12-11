@@ -63,6 +63,7 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { ApprovalAttachments, getApprovalFiles } from "./ApprovalAttachments";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 type StatusFilter = ApprovalStatus | "ALL";
@@ -310,6 +311,11 @@ export default function ApprovalWorkspace() {
   useEffect(() => {
     if (selectedId) void loadDetails(selectedId);
   }, [loadDetails, selectedId]);
+
+  const requestedFiles = getApprovalFiles(details?.newData);
+  const previousFiles = getApprovalFiles(details?.oldData);
+  const filesChanged = previousFiles.length !== requestedFiles.length ||
+    previousFiles.some((file, index) => file !== requestedFiles[index]);
 
   const actions = useMemo(
     () =>
@@ -778,6 +784,19 @@ export default function ApprovalWorkspace() {
                 </h3>
                 <DataComparison approval={details} />
               </section>
+
+              <ApprovalAttachments
+                key={`${details.approvalRequestId}-requested`}
+                files={requestedFiles}
+                title="Requested attachments"
+              />
+              {filesChanged && (
+                <ApprovalAttachments
+                  key={`${details.approvalRequestId}-previous`}
+                  files={previousFiles}
+                  title="Previous attachments"
+                />
+              )}
 
               <section>
                 <h3 className="mb-3 text-sm font-semibold text-slate-900">

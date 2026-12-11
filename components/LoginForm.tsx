@@ -51,7 +51,7 @@ const LoginForm = () => {
   };
 
   return (
-    <div className="w-full max-w-[440px] bg-white rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-[#E2E8F0] overflow-hidden flex flex-col items-center">
+    <div className="w-full max-w-[27.5rem] bg-white rounded-[24px] shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-[#E2E8F0] overflow-hidden flex flex-col items-center">
       {/* Top Banner / Accent */}
       <div className="w-full h-2 bg-[#193F7F]"></div>
 

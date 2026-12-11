@@ -16,6 +16,7 @@ import LoadingIndicator from "@/components/LoadingIndicator";
 import { dashboardService } from "@/services/dashboard";
 import { OperationsSummaryItem } from "@/types/response";
 import { OperationsSummaryRequest } from "@/types/request";
+import StatusBar from "@/components/dashboard/StatusBar";
 import { formatCurrencyCompact, formatNumber } from "@/lib/utils";
 
 const dateFilters = [
@@ -156,22 +157,16 @@ const SummaryCard = ({ item }: SummaryCardProps) => {
           })}
         </div>
 
-        <div className="flex h-2 overflow-hidden rounded-full bg-slate-100">
-          {statusStats.map((stat) => {
-            const value = Number(item[stat.key] || 0);
-            const width = totalTransactions
+        <StatusBar segments={statusStats.map((stat) => {
+          const value = Number(item[stat.key] || 0);
+          return {
+            label: stat.label,
+            color: stat.bg,
+            width: totalTransactions
               ? Math.max((value / totalTransactions) * 100, value ? 6 : 0)
-              : 0;
-
-            return (
-              <div
-                key={stat.key}
-                className={`${stat.bg} transition-all`}
-                style={{ width: `${width}%` }}
-              />
-            );
-          })}
-        </div>
+              : 0,
+          };
+        })} />
       </div>
     </div>
   );

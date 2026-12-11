@@ -9,7 +9,10 @@ import JaizToOthers from "@/components/tables/transactions/JaiztoOthers";
 import MobilePayments from "@/components/tables/transactions/MobilePayment";
 import NQRTransactions from "@/components/tables/transactions/NQR";
 import OmniPayments from "@/components/tables/transactions/OmniPayment";
-import React, { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { DashboardTabsList, DashboardTabsTrigger } from "@/components/dashboard/DashboardTabs";
+import { useState } from "react";
 
 const Page = () => {
   const [activeTab, setActiveTab] = useState("jaiz-to-jaiz");
@@ -17,132 +20,95 @@ const Page = () => {
   const tabs = [
     {
       id: "jaiz-to-jaiz",
+      Table: JaizToJaiz,
       label: "Jaiz to Jaiz Transfers",
-      count: 0,
       metricService: "JAIZ_TO_JAIZ",
     },
     {
       id: "jaiz-to-other-banks",
+      Table: JaizToOthers,
       label: "Jaiz to Other Banks Transfers",
-      count: 0,
       metricService: "INTERBANK",
     },
     {
       id: "omni-payments",
+      Table: OmniPayments,
       label: "Omni Bill Payments",
-      count: 0,
       metricService: "ALL_SERVICES",
     },
     {
       id: "mobile-payments",
+      Table: MobilePayments,
       label: "Mobile Bill Payments",
-      count: 0,
       metricService: "ALL_SERVICES",
     },
     {
       id: "electricity-transactions",
+      Table: ElectricityTransactions,
       label: "Electricity",
-      count: 0,
       metricService: "ELECTRICITY",
     },
     {
-      id: "nqr-transactions",
-      label: "NQR",
-      count: 0,
-      metricService: "ALL_SERVICES",
-    },
-    {
       id: "airtime-data",
+      Table: AirtimeDataTransactions,
       label: "Airtime & Data",
-      count: 0,
       metricService: "AIRTIME_DATA",
     },
+    {
+      id: "nqr-transactions",
+      Table: NQRTransactions,
+      label: "NQR",
+      metricService: "ALL_SERVICES",
+    },
   ];
-
-  type Tab = {
-    id: string;
-    label: string;
-    count: number;
-    metricService: string;
-  };
-  type NavSectionProps = {
-    tabs: Tab[];
-    activeTab: string;
-    setActiveTab: React.Dispatch<React.SetStateAction<string>>;
-  };
-
-  const NavSection: React.FC<NavSectionProps> = ({
-    tabs,
-    activeTab,
-    setActiveTab,
-  }) => (
-    <nav className="flex space-x-4 mb-6 bg-[#E7ECF2] p-2 rounded-full ">
-      {tabs.map((tab) => (
-        <div className="flex items-center" key={tab.id}>
-          <button
-            className={`px-6 py-[11px] rounded-full text-sm  ${
-              activeTab === tab.id
-                ? "bg-[#193F7F] text-white font-semibold"
-                : " text-[#193F7F]"
-            }`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-            {activeTab === tab.id && tab.count > 0 && (
-              <span
-                className={`ml-1 text-[#fff] px-2 py-1 rounded-full text-xs font-medium`}
-              >
-                {tab.count}
-              </span>
-            )}
-          </button>
-          {activeTab !== tab.id && tab.count > 0 && (
-            <span className={` text-[#8D8D8D]  text-xs font-medium`}>
-              {tab.count}
-            </span>
-          )}
-        </div>
-      ))}
-    </nav>
-  );
 
   const activeTabDetails =
     tabs.find((tab) => tab.id === activeTab) || tabs[0];
 
   return (
-    <>
-      <div className="grid grid-cols-1 2xl:grid-cols-2 gap-6 mb-6">
-        <OperationsSummary variant="transfers" compact />
-        <OperationsSummary variant="bill-payments" compact />
-      </div>
+    <div className="flex min-w-0 flex-col gap-5">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Transactions</h1>
+      </header>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0 gap-5">
+        <DashboardTabsList aria-label="Transaction types">
+          {tabs.map(({ id, label }) => (
+            <DashboardTabsTrigger key={id} value={id}>
+              {label}
+            </DashboardTabsTrigger>
+          ))}
+        </DashboardTabsList>
 
-      <BillPaymentDashboard />
-
-      {/* Navigation Section */}
-      <NavSection
-        tabs={tabs}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-      />
-
-      <TransactionMetrics
-        service={activeTabDetails.metricService}
-        title={`${activeTabDetails.label} Metrics`}
-      />
-
-      {/* Content Section */}
-      <div className="p-6 bg-white rounded-lg shadow-sm border border-gray-100">
-        {activeTab === "jaiz-to-jaiz" && <JaizToJaiz />}
-        {activeTab === "jaiz-to-other-banks" && <JaizToOthers />}
-        {activeTab === "omni-payments" && <OmniPayments />}
-        {activeTab === "mobile-payments" && <MobilePayments />}
-        {activeTab === "electricity-transactions" && (
-          <ElectricityTransactions />
+        {activeTabDetails.metricService !== "ALL_SERVICES" && (
+          <TransactionMetrics
+            service={activeTabDetails.metricService}
+            title={activeTabDetails.label}
+          />
         )}
-        {activeTab === "nqr-transactions" && <NQRTransactions />}
-        {activeTab === "airtime-data" && <AirtimeDataTransactions />}
-      </div>
-    </>
+
+        {tabs.map(({ id, Table }) => (
+          <TabsContent key={id} value={id} className="min-w-0">
+            <Card>
+              <CardContent className="px-4 sm:px-6">
+                <Table />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        ))}
+      </Tabs>
+
+      <details className="rounded-xl border bg-card text-card-foreground">
+        <summary className="cursor-pointer rounded-xl px-4 py-3 font-semibold sm:px-6">
+          Operations overview
+        </summary>
+        <div className="flex flex-col gap-6 border-t p-4 sm:p-6">
+          <TransactionMetrics service="ALL_SERVICES" title="All services" />
+          <OperationsSummary variant="transfers" compact />
+          <OperationsSummary variant="bill-payments" compact />
+          <BillPaymentDashboard />
+        </div>
+      </details>
+    </div>
   );
 };
 

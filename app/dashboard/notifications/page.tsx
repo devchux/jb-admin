@@ -3,7 +3,9 @@ import BroadcastMetrics from "@/components/dashboard/BroadcastMetrics";
 import BroadcastHistory from "@/components/tables/notifications/History";
 import Notifications from "@/components/tables/notifications/Notifications";
 import AppImages from "@/components/tables/notifications/AppImages";
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { DashboardTabsList, DashboardTabsTrigger } from "@/components/dashboard/DashboardTabs";
 import { usePermissions } from "@/hooks/use-permissions";
 
 const Page = () => {
@@ -11,80 +13,31 @@ const Page = () => {
   const { hasPermission } = usePermissions();
 
   const tabs = [
-    ...(hasPermission("notification:read") ? [{ id: "history", label: "Broadcast History", count: 0 }] : []),
-    {
-      id: "notifications",
-      label: "My Notifications",
-      count: 0,
-    },
-    ...(hasPermission("image:read") ? [{ id: "app-images", label: "App Images", count: 0 }] : []),
-  ].filter((tab) => tab.id !== "notifications" || hasPermission("notification:read"));
-
-  useEffect(() => {
-    if (!tabs.some((tab) => tab.id === activeTab) && tabs[0]) {
-      setActiveTab(tabs[0].id);
-    }
-  }, [activeTab, tabs]);
-
-  type Tab = { id: string; label: string; count: number };
-  type NavSectionProps = {
-    tabs: Tab[];
-    activeTab: string;
-    setActiveTab: React.Dispatch<React.SetStateAction<string>>;
-  };
-
-  const NavSection: React.FC<NavSectionProps> = ({
-    tabs,
-    activeTab,
-    setActiveTab,
-  }) => (
-    <nav aria-label="Notification sections" className="flex w-full gap-2 mb-6 bg-[#E7ECF2] p-2 overflow-x-auto">
-      {tabs.map((tab) => (
-        <div className="flex items-center" key={tab.id}>
-          <button
-            type="button"
-            aria-current={activeTab === tab.id ? "page" : undefined}
-            className={`px-6 py-[11px] rounded-full text-sm  ${
-              activeTab === tab.id
-                ? "bg-[#193F7F] text-white font-semibold"
-                : " text-[#193F7F]"
-            }`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-            {activeTab === tab.id && tab.count > 0 && (
-              <span
-                className={`ml-1 text-[#fff] px-2 py-1 rounded-full text-xs font-medium`}
-              >
-                {tab.count}
-              </span>
-            )}
-          </button>
-          {activeTab !== tab.id && tab.count > 0 && (
-            <span className={` text-[#8D8D8D]  text-xs font-medium`}>
-              {tab.count}
-            </span>
-          )}
-        </div>
-      ))}
-    </nav>
-  );
+    { id: "history", label: "Broadcast History", Table: BroadcastHistory, visible: hasPermission("notification:read") },
+    { id: "notifications", label: "My Notifications", Table: Notifications, visible: hasPermission("notification:read") },
+    { id: "app-images", label: "App Images", Table: AppImages, visible: hasPermission("image:read") },
+  ].filter(({ visible }) => visible);
+  const selectedTab = tabs.find(({ id }) => id === activeTab)?.id ?? tabs[0]?.id ?? "";
 
   return (
     <>
       <BroadcastMetrics />
-      {/* Navigation Section */}
-      <NavSection
-        tabs={tabs}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-      />
-      {/* Content Section */}
-      <div className="p-6 bg-white rounded-lg shadow-sm border border-gray-100">
-        {activeTab === "notifications" && <Notifications />}
-        {activeTab === "history" && <BroadcastHistory />}
-        {activeTab === "app-images" && <AppImages />}
-      </div>
+      <Tabs value={selectedTab} onValueChange={setActiveTab} className="gap-6">
+        <DashboardTabsList aria-label="Notification sections">
+          {tabs.map(({ id, label }) => (
+            <DashboardTabsTrigger key={id} value={id}>
+              {label}
+            </DashboardTabsTrigger>
+          ))}
+        </DashboardTabsList>
+        {tabs.map(({ id, Table }) => (
+          <TabsContent key={id} value={id} className="min-w-0">
+            <div className="rounded-lg border border-gray-100 bg-white p-6 shadow-sm">
+              <Table />
+            </div>
+          </TabsContent>
+        ))}
+      </Tabs>
     </>
   );
 };

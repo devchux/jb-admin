@@ -1,8 +1,12 @@
 import axios, { AxiosError } from "axios";
 import { NextRequest, NextResponse } from "next/server";
 
+const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 const SERVICE_URLS = {
-  base: process.env.NEXT_PUBLIC_API_BASE_URL,
+  base: baseUrl,
+  approvalAssets: baseUrl
+    ? new URL("/corporate-banking/api/v1/assets", baseUrl).href
+    : undefined,
 };
 
 function extractErrorMessage(err: unknown): string {
@@ -86,6 +90,16 @@ async function proxy(request: NextRequest) {
     );
   }
 
+  const isApprovalAsset = service === "approvalAssets";
+  if (isApprovalAsset && (
+    request.method !== "GET" ||
+    !isBlobRequest ||
+    !endpoint ||
+    !/^\/[a-z\d_-]+$/i.test(endpoint)
+  )) {
+    return NextResponse.json({ error: "Invalid asset request" }, { status: 400 });
+  }
+
   const baseURL = SERVICE_URLS[service as keyof typeof SERVICE_URLS];
   const targetURL = `${baseURL}${endpoint}`;
 
@@ -96,7 +110,7 @@ async function proxy(request: NextRequest) {
 
   if (!params.get("_t")) params.set("_t", Date.now().toString());
 
-  const finalURL = `${targetURL}?${params.toString()}`;
+  const finalURL = isApprovalAsset ? targetURL : `${targetURL}?${params.toString()}`;
 
   try {
     const allowedHeaders = [
@@ -131,7 +145,8 @@ async function proxy(request: NextRequest) {
       method: request.method,
       url: finalURL,
       data: requestData,
-      headers: filteredHeaders,
+      headers: isApprovalAsset ? {} : filteredHeaders,
+      ...(isApprovalAsset && { maxRedirects: 0 }),
       responseType: isBlobRequest ? "arraybuffer" : "json",
     });
 
@@ -140,8 +155,12 @@ async function proxy(request: NextRequest) {
         status: response.status,
         headers: {
           "Content-Type":
-            response.headers["content-type"] || "application/octet-stream",
-          "Content-Disposition": response.headers["content-disposition"] ?? "",
+            (isApprovalAsset ? undefined : response.headers["content-type"]) || "application/octet-stream",
+          ...(isApprovalAsset && {
+            "X-Content-Type-Options": "nosniff",
+            "X-Asset-Content-Type": response.headers["content-type"] || "application/octet-stream",
+          }),
+          "Content-Disposition": isApprovalAsset ? "attachment" : response.headers["content-disposition"] ?? "",
           "Cache-Control": "no-store, no-cache, must-revalidate, private",
         },
       });
@@ -156,6 +175,13 @@ async function proxy(request: NextRequest) {
   } catch (err) {
     const error = err as AxiosError;
 
+    if (isApprovalAsset) {
+      const status = error.response?.status ?? 502;
+      return NextResponse.json(
+        { error: "Unable to load attachment" },
+        { status: status >= 400 ? status : 502 },
+      );
+    }
     const errorMessage = extractErrorMessage(error);
     const statusCode = error.response?.status || 500;
 
