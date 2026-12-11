@@ -150,6 +150,15 @@ async function proxy(request: NextRequest) {
       responseType: isBlobRequest ? "arraybuffer" : "json",
     });
 
+    if (response.status === 204 || response.status === 205) {
+      return new NextResponse(null, {
+        status: response.status,
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, private",
+        },
+      });
+    }
+
     if (isBlobRequest) {
       return new NextResponse(Buffer.from(response.data), {
         status: response.status,

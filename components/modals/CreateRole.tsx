@@ -27,6 +27,7 @@ interface CreateRoleProps {
   open: boolean;
   onOpenChange?: (open: boolean) => void;
   role?: Role | null;
+  onSaved?: (updatedRole?: Role) => void;
 }
 
 const defaultValues = {
@@ -41,7 +42,7 @@ const schema = z.object({
   permissionNames: z.array(z.string()),
 });
 
-const CreateRole = ({ open, onOpenChange, role }: CreateRoleProps) => {
+const CreateRole = ({ open, onOpenChange, role, onSaved }: CreateRoleProps) => {
   const form = useForm({ defaultValues, resolver: zodResolver(schema) });
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [loading, setLoading] = useState(false);
@@ -79,29 +80,33 @@ const CreateRole = ({ open, onOpenChange, role }: CreateRoleProps) => {
         await roleService.createRole(data);
       }
       setShowSuccess(true);
-      form.reset();
+      onSaved?.(role ? {
+        ...role,
+        name: data.name,
+        description: data.description,
+        permissions: data.permissionNames,
+      } : undefined);
     } catch (err) {
       const error = err as AxiosError<{ error: string }>;
-      toast.error(error.response?.data?.error || "Failed to create user");
+      toast.error(error.response?.data?.error || (role ? "Failed to update role" : "Failed to create role"));
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    getPermissions();
-  }, []);
+    if (open) getPermissions();
+  }, [open]);
 
+  const { reset } = form;
   useEffect(() => {
-    if (role) {
-      form.reset({
-        name: role.name,
-        description: role.description,
-        permissionNames: role.permissions,
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role]);
+    if (!open) return;
+    reset(role ? {
+      name: role.name,
+      description: role.description,
+      permissionNames: role.permissions,
+    } : defaultValues);
+  }, [open, reset, role]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -122,7 +127,7 @@ const CreateRole = ({ open, onOpenChange, role }: CreateRoleProps) => {
               </DialogDescription>
             </div>
             <DialogClose asChild>
-              <button className="h-11 w-11 rounded-2xl bg-[#EEF2F6] text-[#0F2851] flex items-center justify-center hover:bg-[#E2E8F0] transition-colors shrink-0">
+              <button type="button" aria-label="Close" className="h-11 w-11 rounded-2xl bg-[#EEF2F6] text-[#0F2851] flex items-center justify-center hover:bg-[#E2E8F0] transition-colors shrink-0">
                 <X className="h-5 w-5" strokeWidth={1.5} />
               </button>
             </DialogClose>

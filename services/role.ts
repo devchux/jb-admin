@@ -1,11 +1,11 @@
 import { AxiosResponse } from "axios";
 import { apiService } from "./api";
-import { Permission } from "@/types/common";
+import { Permission, Role } from "@/types/common";
 import { CreateRoleRequest } from "@/types/request";
 import { useStore } from "@/store";
 
 class RoleService {
-  getRoles(params?: Record<string, string>) {
+  getRoles(params?: Record<string, string>): Promise<AxiosResponse<Role[]>> {
     return apiService.get("base", "/api/admin/roles", params);
   }
 
@@ -19,6 +19,13 @@ class RoleService {
       ...data,
       createdBy: adminId,
     });
+  }
+
+  setRoleActive(id: string, active: boolean) {
+    return apiService.put(
+      "base",
+      `/api/admin/roles/${encodeURIComponent(id)}/${active ? "activate" : "deactivate"}`,
+    );
   }
 
   updateRole(id: string, data: CreateRoleRequest) {
