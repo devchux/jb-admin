@@ -321,3 +321,29 @@ export type AppImage = {
   createdBy: string;
   lastModifiedBy: string;
 };
+
+export type ETokenProfile = {
+  tokenId: string;
+  profileType: string;
+  status: string;
+  registrationStatus?: string;
+  customerName?: string;
+  username?: string;
+  accountNumber?: string;
+  corporateProfileId?: string;
+  email?: string;
+  phoneNumber?: string;
+  cif?: string;
+  branchCode?: string;
+  branchName?: string;
+  deviceBound?: boolean;
+  deviceModel?: string;
+  osVersion?: string;
+  appVersion?: string;
+  biometricEnabled?: boolean;
+  tokenProvisioned?: boolean;
+  tokenProvisionedAt?: string;
+  lastLogin?: string;
+  createdAt?: string;
+  updatedAt?: string;
+};

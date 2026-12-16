@@ -164,3 +164,9 @@ export type AppImageListParams = {
   category?: (typeof AppImageCategory)[keyof typeof AppImageCategory];
   active?: "true" | "false";
 }
+
+export type ETokenProfilesRequest = PaginatedRequest & {
+  branchCode?: string;
+  type?: string;
+  status?: string;
+};

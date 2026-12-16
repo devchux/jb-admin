@@ -1,5 +1,6 @@
 import {
   AppUser,
+  ETokenProfile,
   AuditLog,
   GeneratedReport,
   Notification,
@@ -230,5 +231,32 @@ export type ApprovalStatusResponse = {
   approvalRequestId: string;
   approvalStatus: ApprovalStatus;
   rejectionReason: string;
+  timestamp: string;
+};
+
+export type ETokenSummary = {
+  total: number;
+  activeRetail: number;
+  activeCorporate: number;
+  pendingApproval: number;
+  pendingApprovalRetail: number;
+  pendingApprovalCorporate: number;
+  locked: number;
+  generatedAt: string;
+};
+
+export type ETokenProfilePage = {
+  content: ETokenProfile[];
+  totalElements: number;
+  totalPages: number;
+  page: number;
+  size: number;
+  last: boolean;
+};
+
+export type ETokenResponse<T> = {
+  success: boolean;
+  message: string;
+  data: T;
   timestamp: string;
 };

@@ -13,6 +13,7 @@ import {
   Home,
   Megaphone,
   ShoppingBag,
+  KeyRound,
   UserRound,
   Users,
 } from "lucide-react";
@@ -192,6 +193,25 @@ export default function AppSidebar() {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+
+              {hasAnyPermission(["etoken-manual-registration:read"]) && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    size="lg"
+                    isActive={isActive("/dashboard/token-management")}
+                    className="h-11 rounded-xl px-3 text-slate-600 hover:bg-[#EDF2F8] hover:text-[#193F7F] data-[active=true]:bg-[#193F7F] data-[active=true]:font-medium data-[active=true]:text-white"
+                  >
+                    <Link
+                      href="/dashboard/token-management"
+                      onClick={() => setOpenMobile(false)}
+                    >
+                      <KeyRound />
+                      <span>Token Management</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
 
               {hasAnyPermission([
                 "user:read",
