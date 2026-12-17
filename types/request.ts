@@ -1,4 +1,5 @@
 import {
+  ManualRegistrationStatus,
   AppImageCategory,
   ApprovalStatus,
   ApprovalType,
@@ -170,3 +171,11 @@ export type ETokenProfilesRequest = PaginatedRequest & {
   type?: string;
   status?: string;
 };
+
+export type ManualRegistrationRequest = Pick<PaginatedRequest, "page" | "size"> & {
+  status: ManualRegistrationStatus;
+};
+
+export type RegistrationDecision =
+  | { action: "approve"; remarks?: string }
+  | { action: "reject"; remarks: string };

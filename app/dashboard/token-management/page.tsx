@@ -24,7 +24,7 @@ const Page = () => {
   };
 
   return (
-    <PermissionGuard permissions={["etoken-manual-registration:read"]}>
+    <PermissionGuard permissions={["etoken:read"]}>
       <TokenMetrics
         branchCode={branchCode}
         onBranchChange={setBranchCode}

@@ -177,24 +177,29 @@ export default function AppSidebar() {
                 </SidebarMenuItem>
               )}
 
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  size="lg"
-                  isActive={isActive("/dashboard/approvals")}
-                  className="h-11 rounded-xl px-3 text-slate-600 hover:bg-[#EDF2F8] hover:text-[#193F7F] data-[active=true]:bg-[#193F7F] data-[active=true]:font-medium data-[active=true]:text-white"
-                >
-                  <Link
-                    href="/dashboard/approvals"
-                    onClick={() => setOpenMobile(false)}
+              {hasAnyPermission([
+                "corporate-approval:read",
+                "etoken-manual-registration:read",
+              ]) && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    size="lg"
+                    isActive={isActive("/dashboard/approvals")}
+                    className="h-11 rounded-xl px-3 text-slate-600 hover:bg-[#EDF2F8] hover:text-[#193F7F] data-[active=true]:bg-[#193F7F] data-[active=true]:font-medium data-[active=true]:text-white"
                   >
-                    <CircleCheckBig />
-                    <span>Approvals</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+                    <Link
+                      href="/dashboard/approvals"
+                      onClick={() => setOpenMobile(false)}
+                    >
+                      <CircleCheckBig />
+                      <span>Approvals</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
 
-              {hasAnyPermission(["etoken-manual-registration:read"]) && (
+              {hasAnyPermission(["etoken:read"]) && (
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild

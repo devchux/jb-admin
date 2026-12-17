@@ -1,4 +1,5 @@
 import {
+  ManualRegistration,
   AppUser,
   ETokenProfile,
   AuditLog,
@@ -259,4 +260,19 @@ export type ETokenResponse<T> = {
   message: string;
   data: T;
   timestamp: string;
+};
+
+export type ManualRegistrationResponse<T = ManualRegistration> = {
+  status: string;
+  message: string;
+  data: T;
+};
+
+export type ManualRegistrationPage = {
+  content: ManualRegistration[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  last: boolean;
 };

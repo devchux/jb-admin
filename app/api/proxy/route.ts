@@ -165,8 +165,8 @@ async function proxy(request: NextRequest) {
         headers: {
           "Content-Type":
             (isApprovalAsset ? undefined : response.headers["content-type"]) || "application/octet-stream",
+          "X-Content-Type-Options": "nosniff",
           ...(isApprovalAsset && {
-            "X-Content-Type-Options": "nosniff",
             "X-Asset-Content-Type": response.headers["content-type"] || "application/octet-stream",
           }),
           "Content-Disposition": isApprovalAsset ? "attachment" : response.headers["content-disposition"] ?? "",
@@ -190,6 +190,21 @@ async function proxy(request: NextRequest) {
         { error: "Unable to load attachment" },
         { status: status >= 400 ? status : 502 },
       );
+    }
+    if (isBlobRequest && endpoint?.startsWith("/api/v1/admin/etoken/manual-registrations/")) {
+      const status = error.response?.status ?? 502;
+      let message = "Unable to load registration document";
+      if (Buffer.isBuffer(error.response?.data)) {
+        try {
+          const body = JSON.parse(error.response.data.toString("utf8"));
+          if (typeof body.message === "string") message = body.message;
+        } catch {
+          // Authentication failures may have an empty body.
+        }
+      }
+      return NextResponse.json({ message }, {
+        status, headers: { "Cache-Control": "no-store" },
+      });
     }
     const errorMessage = extractErrorMessage(error);
     const statusCode = error.response?.status || 500;

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import ApprovalWorkspace from "@/components/tables/approvals/ApprovalWorkspace";
+import ApprovalTabs from "@/components/tables/approvals/ApprovalTabs";
 import PermissionGuard from "@/components/PermissionGuard";
 
 export const metadata: Metadata = {
@@ -9,8 +9,20 @@ export const metadata: Metadata = {
 
 export default function ApprovalsPage() {
   return (
-    <PermissionGuard permissions={["corporate-approval:read"]}>
-      <ApprovalWorkspace />
+    <PermissionGuard
+      permissions={[
+        "corporate-approval:read",
+        "etoken-manual-registration:read",
+      ]}
+    >
+      <div className="flex min-w-0 flex-col gap-5">
+        <header>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Approvals
+          </h1>
+        </header>
+        <ApprovalTabs />
+      </div>
     </PermissionGuard>
   );
 }

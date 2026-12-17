@@ -24,6 +24,7 @@ export const PERMISSIONS = [
   "ticket:assign",
   "ticket:read",
   "ticket:update",
+  "etoken:read",
   "etoken-manual-registration:read",
   "etoken-manual-registration:approve",
   "transaction:read",

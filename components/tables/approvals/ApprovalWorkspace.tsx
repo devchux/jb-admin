@@ -395,9 +395,9 @@ export default function ApprovalWorkspace() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex items-center justify-between">
-        <div className="flex items-center mb-6">
+        <div className="flex items-center">
           <div className="w-3 h-8 bg-[#193F7F] rounded-full mr-3"></div>
-          <h1 className="text-xl font-semibold text-gray-900">Approvals</h1>
+          <h2 className="text-xl font-semibold text-gray-900">Corporate approvals</h2>
         </div>
         <Button
           type="button"
@@ -414,7 +414,7 @@ export default function ApprovalWorkspace() {
         </Button>
       </header>
 
-      <section className="overflow-hidden rounded-xl border border-[#E7ECF2] bg-white shadow-sm">
+      <section className="min-w-0 overflow-hidden">
         <div className="border-b border-[#E7ECF2] p-4 sm:p-5">
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_190px_210px_minmax(270px,0.8fr)]">
             <label className="relative block">

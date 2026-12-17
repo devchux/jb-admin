@@ -347,3 +347,40 @@ export type ETokenProfile = {
   createdAt?: string;
   updatedAt?: string;
 };
+
+export type ManualRegistrationStatus =
+  | "DOCUMENTS_SUBMITTED"
+  | "PENDING_APPROVAL"
+  | "APPROVED"
+  | "REJECTED"
+  | "SUPERSEDED";
+
+export type ManualRegistration = {
+  requestId?: string;
+  status?: ManualRegistrationStatus;
+  tokenId?: string;
+  profileType?: "RETAIL" | "CORPORATE";
+  registrationStatus?: string;
+  customerName?: string;
+  accountNumber?: string;
+  username?: string;
+  email?: string;
+  phoneNumber?: string;
+  cif?: string;
+  branchCode?: string;
+  branchName?: string;
+  corporateProfileId?: string;
+  deviceModel?: string;
+  osVersion?: string;
+  submittedAt?: string;
+  submittedForApprovalAt?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  reviewRemarks?: string;
+  documents?: {
+    type?: "SELFIE" | "SIGNATURE";
+    contentType?: string;
+    sizeBytes?: number;
+    uploadedAt?: string;
+  }[];
+};
