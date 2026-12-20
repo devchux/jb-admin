@@ -45,6 +45,7 @@ export type AppUser = {
   failedLoginAttempts: number;
   accountLocked: boolean;
   lockoutTimestamp: string;
+  lastActive: string;
 };
 
 export type RegisteredAppUser = {

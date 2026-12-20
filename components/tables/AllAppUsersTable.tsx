@@ -193,7 +193,7 @@ const AllAppUsersTable = () => {
                         </span>
                       </TableCell>
                       <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {formatRelativeTimestamp(user.dateTimeModified)}
+                        {formatRelativeTimestamp(user.lastActive)}
                       </TableCell>
                       <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 relative">
                         <TableActionPopover
