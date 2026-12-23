@@ -178,7 +178,7 @@ const AllAppUsersTable = () => {
                               : "bg-gray-100 text-gray-800"
                           }`}
                         >
-                          {user.hasLoginPin ? "Has Login Pin" : "No Login Pin"}
+                          {user.hasLoginPin ? "Active" : "Inactive"}
                         </span>
                       </TableCell>
                       <TableCell className="px-6 py-4 whitespace-nowrap">
@@ -189,7 +189,7 @@ const AllAppUsersTable = () => {
                               : "bg-gray-100 text-gray-800"
                           }`}
                         >
-                          {user.accountLocked ? "Account Locked" : "Account Unlocked"}
+                          {user.accountLocked ? "Locked" : "Unlocked"}
                         </span>
                       </TableCell>
                       <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
