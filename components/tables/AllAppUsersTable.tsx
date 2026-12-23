@@ -20,7 +20,7 @@ const AllAppUsersTable = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [initialSearchTerm, setInitialSearchTerm] = useState("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
-  const [selectedFilter, setSelectedFilter] = useState("Select filter");
+  const [selectedFilter, setSelectedFilter] = useState("lastActive");
   const [currentPage, setCurrentPage] = useState(1);
   const [showDropdown, setShowDropdown] = useState<string | null>(null);
   const [users, setUsers] = useState<AppUser[]>([]);
@@ -115,6 +115,7 @@ const AllAppUsersTable = () => {
                   <option value="firstName">First Name</option>
                   <option value="lastName">Last Name</option>
                   <option value="dateTimeCreated">Date Created</option>
+                  <option value="lastActive">Last Active</option>
                 </select>
               </div>
             </div>
